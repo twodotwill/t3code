@@ -403,7 +403,6 @@ public final class T3ReviewDiffView: ExpoView, UIScrollViewDelegate {
     do {
       rows = try JSONDecoder().decode([ReviewDiffNativeRow].self, from: data)
       contentView.rows = rows
-      hasAppliedInitialRowIndex = false
       emitDebug("rows-decoded", [
         "rows": rows.count,
         "firstKind": rows.first?.kind ?? "none",
@@ -412,7 +411,6 @@ public final class T3ReviewDiffView: ExpoView, UIScrollViewDelegate {
     } catch {
       rows = []
       contentView.rows = []
-      hasAppliedInitialRowIndex = false
       updateContentMetrics()
       emitDebug("rows-decode-failed", [
         "error": error.localizedDescription,

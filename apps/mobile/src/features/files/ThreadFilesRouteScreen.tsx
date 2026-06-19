@@ -1,7 +1,7 @@
 import Stack from "expo-router/stack";
 import { SymbolView } from "expo-symbols";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -427,6 +427,16 @@ export function ThreadFilesTreeScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const { cwd, environmentId, projectName, selectedThread, threadId } = useThreadFilesWorkspace();
+  const params = useLocalSearchParams<{ path?: string; line?: string }>();
+  const legacyPath = typeof params.path === "string" ? params.path : null;
+  const legacyLine = typeof params.line === "string" ? params.line : null;
+
+  useEffect(() => {
+    if (legacyPath && environmentId !== null && threadId !== null) {
+      const line = normalizeRouteLine(legacyLine);
+      router.replace(buildThreadFilesNavigation({ environmentId, threadId }, legacyPath, line));
+    }
+  }, [environmentId, legacyLine, legacyPath, router, threadId]);
   const entriesQuery = useEnvironmentQuery(
     environmentId !== null && cwd !== null
       ? projectEnvironment.listEntries({
