@@ -2,19 +2,22 @@ import Stack from "expo-router/stack";
 import { SymbolView } from "expo-symbols";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from "react-native";
 import {
   EnvironmentId,
   type ProjectListEntriesResult,
   type ProjectReadFileResult,
   ThreadId,
 } from "@t3tools/contracts";
+import * as Haptics from "expo-haptics";
+import { resolveMarkdownLinkPresentation } from "@t3tools/mobile-markdown-text/links";
 
 import { AppText as Text } from "../../components/AppText";
 import { CopyTextButton } from "../../components/CopyTextButton";
 import { EmptyState } from "../../components/EmptyState";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { cn } from "../../lib/cn";
+import { buildThreadFilesNavigation } from "../../lib/routes";
 import { useThemeColor } from "../../lib/useThemeColor";
 import { useThreadSelection } from "../../state/use-thread-selection";
 import { useSelectedThreadWorktree } from "../../state/use-selected-thread-worktree";
@@ -25,7 +28,13 @@ import { FileMarkdownPreview } from "./FileMarkdownPreview";
 import { FileTreeBrowser } from "./FileTreeBrowser";
 import { SourceFileSurface } from "./SourceFileSurface";
 import { WorkspaceFileWebPreview } from "./WorkspaceFileWebPreview";
-import { basename, fileBreadcrumbs, isBrowserPreviewFile, isMarkdownPreviewFile } from "./filePath";
+import {
+  basename,
+  fileBreadcrumbs,
+  isBrowserPreviewFile,
+  isMarkdownPreviewFile,
+  resolveWorkspaceRelativeFilePath,
+} from "./filePath";
 
 type FileViewMode = "preview" | "source";
 
@@ -177,6 +186,7 @@ function FileContent(props: {
   readonly fileError: string | null;
   readonly relativePath: string;
   readonly initialLine: number | null;
+  readonly onLinkPress?: (href: string) => void;
   readonly threadId: ThreadId;
   readonly truncated: boolean;
 }) {
@@ -224,7 +234,7 @@ function FileContent(props: {
         </View>
       ) : null}
       {props.activeMode === "preview" && isMarkdown ? (
-        <FileMarkdownPreview markdown={props.fileContents} />
+        <FileMarkdownPreview markdown={props.fileContents} onLinkPress={props.onLinkPress} />
       ) : (
         <SourceFileSurface
           contents={props.fileContents}
@@ -269,7 +279,8 @@ export function ThreadFilesRouteScreen() {
     routeEnvironmentId !== null
       ? EnvironmentId.make(routeEnvironmentId)
       : (selectedThread?.environmentId ?? null);
-  const threadId = routeThreadId !== null ? ThreadId.make(routeThreadId) : null;
+  const threadId =
+    routeThreadId !== null ? ThreadId.make(routeThreadId) : (selectedThread?.id ?? null);
   const project = selectedThreadProject as {
     readonly title?: string;
     readonly workspaceRoot?: string;
@@ -314,6 +325,31 @@ export function ThreadFilesRouteScreen() {
       router.setParams({ path, line: undefined });
     },
     [router],
+  );
+
+  const handleLinkPress = useCallback(
+    (href: string) => {
+      const presentation = resolveMarkdownLinkPresentation(href);
+      if (presentation.kind === "file") {
+        const relativePath = resolveWorkspaceRelativeFilePath(cwd, presentation.path);
+        if (relativePath) {
+          void Haptics.selectionAsync();
+          router.push(
+            buildThreadFilesNavigation(
+              { environmentId: environmentId!, threadId: threadId! },
+              relativePath,
+              presentation.line,
+              presentation.column,
+            ),
+          );
+          return;
+        }
+      }
+      if (presentation.href) {
+        void Linking.openURL(presentation.href);
+      }
+    },
+    [cwd, environmentId, threadId, router],
   );
 
   if (selectedThread === null || environmentId === null || threadId === null) {
@@ -389,6 +425,7 @@ export function ThreadFilesRouteScreen() {
               fileContents={fileData?.contents ?? null}
               fileError={fileQuery.error}
               initialLine={targetLine}
+              onLinkPress={handleLinkPress}
               relativePath={selectedPath}
               threadId={threadId}
               truncated={fileData?.truncated ?? false}

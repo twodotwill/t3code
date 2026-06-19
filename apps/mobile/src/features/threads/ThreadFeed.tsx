@@ -1179,6 +1179,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               { environmentId: props.environmentId, threadId: props.threadId },
               relativePath,
               presentation.line,
+              presentation.column,
             ),
           );
         }

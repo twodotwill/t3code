@@ -143,14 +143,21 @@ function useMarkdownPreviewStyles(): MarkdownPreviewStyles {
   ]);
 }
 
-export function FileMarkdownPreview(props: { readonly markdown: string }) {
+export function FileMarkdownPreview(props: {
+  readonly markdown: string;
+  readonly onLinkPress?: (href: string) => void;
+}) {
   const styles = useMarkdownPreviewStyles();
 
   return (
     <ScrollView className="flex-1 bg-card" contentContainerStyle={{ padding: 18 }}>
       <View className="mx-auto w-full max-w-[760px]">
         {hasNativeSelectableMarkdownText() ? (
-          <SelectableMarkdownText markdown={props.markdown} textStyle={styles.nativeTextStyle} />
+          <SelectableMarkdownText
+            markdown={props.markdown}
+            textStyle={styles.nativeTextStyle}
+            onLinkPress={props.onLinkPress}
+          />
         ) : (
           <Markdown
             options={{ gfm: true }}
