@@ -27,21 +27,30 @@ Current T3 Pebble targets the older token-based T3 Code remote API at:
 226ed997e1a6493e6b29d5264e0b0f8173e7c630
 ```
 
-This fork publishes that point as:
+This fork publishes that point as the remote branch:
 
 ```text
 t3pebble-auth-token-compatible
 ```
 
-Use that branch when running the current T3 Pebble app:
+Use that remote branch when running the current T3 Pebble app, and verify that it resolves to the pinned commit:
 
 ```sh
 git clone git@github.com:twodotwill/t3code.git
 cd t3code
 git checkout t3pebble-auth-token-compatible
+git rev-parse HEAD
 bun install
 bun run build
 ```
+
+The `git rev-parse HEAD` output should be:
+
+```text
+226ed997e1a6493e6b29d5264e0b0f8173e7c630
+```
+
+Do not merge current `main` into `t3pebble-auth-token-compatible` unless the Pebble phone bridge has already been migrated to the newer auth and read APIs.
 
 Then start the server from the T3 Pebble repo:
 
@@ -61,7 +70,7 @@ The current Pebble phone bridge relies on:
 
 ## Current Upstream Differences
 
-Current upstream T3 Code `0.0.27` changed the remote access model:
+Current upstream T3 Code has changed the remote access model:
 
 - `--auth-token` is gone;
 - `t3 serve` prints a one-time pairing token and `/pair#token=...` URL;
