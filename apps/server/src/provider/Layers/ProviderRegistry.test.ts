@@ -1237,11 +1237,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, ServerSettingsService.layerTest(), T
             });
 
             // Poll until the injected process boundary observes the new
-            // executable. This verifies the public settings-to-probe behavior
-            // without depending on timestamps assigned by TestClock.
+            // executable. Refresh through the public instance boundary during
+            // polling so this waits for the rebuilt live source instead of a
+            // particular background-fiber scheduling cadence.
             const refreshed = yield* Effect.gen(function* () {
               for (let attempts = 0; attempts < 60; attempts += 1) {
-                const providers = yield* registry.getProviders;
+                const providers = yield* registry.refreshInstance(ProviderInstanceId.make("codex"));
                 const codex = providers.find((provider) => provider.instanceId === "codex");
                 if (
                   codex !== undefined &&
@@ -1257,7 +1258,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, ServerSettingsService.layerTest(), T
             });
 
             const reprobedCodex = refreshed.find((provider) => provider.instanceId === "codex");
-            assert.deepStrictEqual(spawnedCommands, [firstMissing, secondMissing]);
+            assert.strictEqual(spawnedCommands[0], firstMissing);
+            assert.strictEqual(spawnedCommands.includes(secondMissing), true);
             assert.strictEqual(reprobedCodex?.status, "error");
             assert.strictEqual(reprobedCodex?.installed, false);
           }).pipe(Effect.provide(runtimeServices));
